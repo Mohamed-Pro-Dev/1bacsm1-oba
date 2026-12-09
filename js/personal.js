@@ -1,3 +1,4 @@
+import {localize} from './locale.js';
 import {$,esc,load,save,uid,options,formData,date,status,vacations,pretty,addDays,diff,pill,empty,subject,bar} from './core.js';
 export function plannerPage(root){
  const active=status().active[0],suggested=active??vacations().find(v=>v.start>=date()&&diff(v.end,v.start)>=2);
@@ -11,13 +12,13 @@ export function plannerPage(root){
  $('#break-plan',root).innerHTML=Array.from({length:len},(_,i)=>{const d=addDays(v.start,i),day=blocks(d);return `<div class="day-card"><div class="section-head"><h3>Day ${i+1} · ${pretty(d)}</h3><button data-add-date="${d}">+ Block</button></div>${day.length?day.map(block).join(''):empty('Open day — revision or rest')}</div>`}).join('')};
  daily.onchange=()=>{if(daily.value)draw()};br.onchange=draw;
  $('#plan-clear',root).onclick=()=>{f.reset();f.elements.id.value='';f.elements.date.value=daily.value};
- f.onsubmit=e=>{e.preventDefault();const v=formData(f);if(!v.chapter.trim())return;v.duration=Number(v.duration);if(v.start){const [h,m]=v.start.split(':').map(Number);if(h*60+m+v.duration>1440)return alert('Block must finish on the same day.')}
+ f.onsubmit=e=>{e.preventDefault();const v=formData(f);if(!v.chapter.trim())return;v.duration=Number(v.duration);if(v.start){const [h,m]=v.start.split(':').map(Number);if(h*60+m+v.duration>1440)return alert(localize('Block must finish on the same day.'))}
  const old=items().find(p=>p.id===v.id);v.id=v.id||uid();v.done=old?.done??false;
  if(save('plan',[...items().filter(p=>p.id!==v.id),v])){daily.value=v.date;f.reset();f.elements.id.value='';f.elements.date.value=v.date;draw()}};
  root.onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.addDate){f.reset();f.elements.id.value='';f.elements.date.value=b.dataset.addDate;f.scrollIntoView({behavior:'smooth'});f.elements.chapter.focus()}
  if(b.dataset.edit){const p=items().find(p=>p.id===b.dataset.edit);Object.entries(p).forEach(([k,v])=>{if(f.elements[k])f.elements[k].value=v});f.scrollIntoView({behavior:'smooth'})}
- if(b.dataset.delete&&confirm('Remove this study block?')){save('plan',items().filter(p=>p.id!==b.dataset.delete));draw()}};
+ if(b.dataset.delete&&confirm(localize('Remove this study block?'))){save('plan',items().filter(p=>p.id!==b.dataset.delete));draw()}};
  root.onchange=e=>{if(e.target.dataset.check){save('plan',items().map(p=>p.id===e.target.dataset.check?{...p,done:e.target.checked}:p));draw()}};
  draw();
 }
@@ -39,6 +40,6 @@ export function mistakesPage(root){
  $('#errors',root).onchange=e=>{if(e.target.dataset.status){save('errors',items().map(x=>x.id===e.target.dataset.status?{...x,status:e.target.value}:x));draw()}};
  $('#errors',root).onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit){const x=items().find(x=>x.id===b.dataset.edit);Object.entries(x).forEach(([k,v])=>{if(f.elements[k])f.elements[k].value=v});f.scrollIntoView({behavior:'smooth'})}
- if(b.dataset.delete&&confirm('Delete this correction?')){save('errors',items().filter(x=>x.id!==b.dataset.delete));draw()}};
+ if(b.dataset.delete&&confirm(localize('Delete this correction?'))){save('errors',items().filter(x=>x.id!==b.dataset.delete));draw()}};
  draw();
 }

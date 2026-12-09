@@ -1,3 +1,4 @@
+import {localize} from './locale.js';
 import {$,esc,options,subject,pill,date,time,diff,pretty,empty,formData} from './core.js';
 import {configured,watchTests,watchAuth,isAdmin,signIn,signInGoogle,linkGoogleAdmin,signOut,writeTest,deleteTest} from './firebase.js';
 const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
@@ -37,7 +38,7 @@ export function testsPage(root){
  $('#cancel-edit',root).onclick=reset;
  $('#test-list',root).onclick=async e=>{const b=e.target.closest('button');if(!admin||!b)return;
  if(b.dataset.edit){const t=list.find(t=>t.id===b.dataset.edit);Object.entries(t).forEach(([k,v])=>{if(f.elements[k])f.elements[k].value=v});$('#test-form-title',root).textContent='Edit test';$('#publish',root).textContent='Save changes';f.scrollIntoView({behavior:'smooth'})}
- if(b.dataset.delete&&confirm('Delete this test for the entire class?')){b.disabled=true;try{await deleteTest(b.dataset.delete);$('#write-result',root).textContent='Test deleted.'}catch(err){$('#write-result',root).textContent='Delete failed: '+err.message;b.disabled=false}}};
+ if(b.dataset.delete&&confirm(localize('Delete this test for the entire class?'))){b.disabled=true;try{await deleteTest(b.dataset.delete);$('#write-result',root).textContent='Test deleted.'}catch(err){$('#write-result',root).textContent='Delete failed: '+err.message;b.disabled=false}}};
  root.addEventListener('tick',draw);
  return()=>{closed=true;unsub?.();unsubAuth?.();root.removeEventListener('tick',draw)};
 }

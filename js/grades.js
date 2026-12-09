@@ -1,3 +1,4 @@
+import {localize} from './locale.js';
 import {$,esc,load,save,calculateGrades,bar,empty} from './core.js';
 import {SUBJECTS_CONFIG} from './config.js';
 export function gradesPage(root){
@@ -21,6 +22,6 @@ export function gradesPage(root){
  $('#grade-error',root).textContent='';if(field)r[field]=el.value===''?'':Number(el.value);else if(el.dataset.mark!==undefined)r.marks[Number(el.dataset.mark)]=el.value===''?'':Number(el.value);commit();calc()};
  tbody.onchange=e=>{const tr=e.target.closest('[data-subject]');if(e.target.dataset.field==='mode'){rows[tr.dataset.subject].mode=e.target.value;commit();draw()}else if(e.target.tagName==='INPUT'&&(!e.target.validity.valid||(e.target.dataset.field==='coef'&&e.target.value===''))){draw();$('#grade-error',root).textContent='Invalid input was not saved.'}};
  tbody.onclick=e=>{const b=e.target.closest('button'),tr=e.target.closest('[data-subject]');if(!b||!tr)return;const r=rows[tr.dataset.subject];if(b.hasAttribute('data-add'))r.marks.push('');else if(b.dataset.remove!==undefined)r.marks.splice(Number(b.dataset.remove),1);commit();draw()};
- $('#reset-coefs',root).onclick=()=>{if(confirm('Restore only the default coefficients? Your marks will stay.')){SUBJECTS_CONFIG.forEach(s=>rows[s.id].coef=s.coef);commit();draw()}};
+ $('#reset-coefs',root).onclick=()=>{if(confirm(localize('Restore only the default coefficients? Your marks will stay.'))){SUBJECTS_CONFIG.forEach(s=>rows[s.id].coef=s.coef);commit();draw()}};
  draw();
 }

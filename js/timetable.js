@@ -1,3 +1,4 @@
+import {localize} from './locale.js';
 import {$,esc,load,save,timetable,vacations,subject,options,dayOptions,date,weekday,status,pretty,diff,empty,formData,uid,min} from './core.js';
 import {DAYS,TIMETABLE_DATA,VACATION_DATA} from './config.js';
 export function schedulePage(root){
@@ -27,13 +28,13 @@ export function schedulePage(root){
  ['filter-subject','filter-day','edit-toggle'].forEach(id=>$('#'+id,root).onchange=render);
  $('#schedule-view',root).onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.edit){const s=timetable().find(s=>s.id===b.dataset.edit);Object.entries(s).forEach(([k,v])=>{if(f.elements[k])f.elements[k].value=v});f.scrollIntoView({behavior:'smooth'})}
- if(b.dataset.delete&&confirm('Remove this séance from your local timetable?')){save('timetable',timetable().filter(s=>s.id!==b.dataset.delete));render()}};
- f.onsubmit=e=>{e.preventDefault();const v=formData(f);v.day=Number(v.day);if(v.day===6)return alert('Sunday is a day off.');if(v.start>=v.end)return alert('End must be after start.');if(timetable().some(s=>s.id!==v.id&&s.day===v.day&&s.start<v.end&&s.end>v.start))return alert('This overlaps another séance.');
+ if(b.dataset.delete&&confirm(localize('Remove this séance from your local timetable?'))){save('timetable',timetable().filter(s=>s.id!==b.dataset.delete));render()}};
+ f.onsubmit=e=>{e.preventDefault();const v=formData(f);v.day=Number(v.day);if(v.day===6)return alert(localize('Sunday is a day off.'));if(v.start>=v.end)return alert(localize('End must be after start.'));if(timetable().some(s=>s.id!==v.id&&s.day===v.day&&s.start<v.end&&s.end>v.start))return alert(localize('This overlaps another séance.'));
  v.id=v.id||uid();if(save('timetable',[...timetable().filter(s=>s.id!==v.id),v])){f.reset();f.elements.id.value='';render()}};
  $('#slot-clear',root).onclick=()=>{f.reset();f.elements.id.value=''};
- $('#slot-reset',root).onclick=()=>{if(confirm('Restore all 25 original séances?')){save('timetable',TIMETABLE_DATA);render()}};
+ $('#slot-reset',root).onclick=()=>{if(confirm(localize('Restore all 25 original séances?'))){save('timetable',TIMETABLE_DATA);render()}};
  function prefill(){const v=vacations().find(v=>v.id===hf.elements.id.value);hf.elements.start.value=v.start;hf.elements.end.value=v.end}
- hf.elements.id.onchange=prefill;hf.onsubmit=e=>{e.preventDefault();const v=formData(hf);if(v.start>v.end)return alert('End must be after start.');if(save('vacations',vacations().map(h=>h.id===v.id?{...h,start:v.start,end:v.end}:h)))location.reload()};
- $('#holiday-reset',root).onclick=()=>{if(confirm('Restore original vacation dates?')){save('vacations',VACATION_DATA);location.reload()}};
+ hf.elements.id.onchange=prefill;hf.onsubmit=e=>{e.preventDefault();const v=formData(hf);if(v.start>v.end)return alert(localize('End must be after start.'));if(save('vacations',vacations().map(h=>h.id===v.id?{...h,start:v.start,end:v.end}:h)))location.reload()};
+ $('#holiday-reset',root).onclick=()=>{if(confirm(localize('Restore original vacation dates?'))){save('vacations',VACATION_DATA);location.reload()}};
  render();showHolidays();prefill();
 }

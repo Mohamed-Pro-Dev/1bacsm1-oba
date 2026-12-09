@@ -19,7 +19,7 @@ export const time=()=>load('preview',null)?.time||clockNow();
 export const diff=(a,b)=>Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000);
 export const addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
 export const weekday=d=>(new Date(d+'T00:00:00Z').getUTCDay()+6)%7;
-export const pretty=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
+export const pretty=d=>new Intl.DateTimeFormat(globalThis.document?.documentElement.lang==='fr'?'fr-FR':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
 export function status(d=date(),list=vacations()){
  const active=list.filter(v=>d>=v.start&&d<=v.end);
  if(active.length)return {type:'break',name:active.map(v=>v.name).join(' + '),remaining:Math.max(...active.map(v=>diff(v.end,d)+1)),active};

@@ -1,3 +1,4 @@
+import {localize} from './locale.js';
 import {$,esc,schoolSubjects,options,topicStates,topics,save,uid,formData,date,addDays,mastery,bar,diff,empty,subject} from './core.js';
 export function subjectsPage(root){
  root.innerHTML=`<article class="card"><div class="section-head"><h2>Mastery tracking</h2><span class="metric" id="total-mastery"></span></div><div id="total-bar"></div><p class="muted">Starter topics are editable suggestions, not a verified school syllabus. Progress weights stages equally: 0%, 33%, 67%, 100%.</p><div class="toolbar"><label>Subject<select id="sub-filter">${options('',true)}</select></label><label>Queue<select id="review-filter"><option value="">All topics</option><option value="due">Due reviews only</option></select></label></div><details><summary>Add a chapter / topic</summary><form id="topic-add" class="form-grid"><label>Subject<select name="subject">${options()}</select></label><label>Topic title<input name="title" required maxlength="200"></label><button class="primary">Add topic</button></form></details></article><div id="topic-list" class="grid" style="margin-top:17px"></div>`;
@@ -14,8 +15,8 @@ export function subjectsPage(root){
  list.onchange=e=>{const field=e.target.dataset.field,id=e.target.closest('[data-id]')?.dataset.id;if(!field||!id)return;
  update(id,t=>{const v=e.target.value;const n={...t,[field]:v};if(field==='last'){n.reviews=[];n.due=v?addDays(v,1):'';if(v&&n.status==='Not Started')n.status='In Progress'}if(field==='status'&&v==='Not Started'){n.last='';n.due='';n.reviews=[]}if(field==='due'&&v&&n.status==='Not Started')n.status='In Progress';return n})};
  list.onclick=e=>{const action=e.target.dataset.action,id=e.target.closest('[data-id]')?.dataset.id;if(!action||!id)return;
- if(action==='remove'){if(confirm('Remove this topic and its review history?')){save('topics',topics().filter(t=>t.id!==id));draw()}return}
- if(action==='rename'){const topic=topics().find(t=>t.id===id);const title=prompt('Topic title',topic.title);if(title?.trim())update(id,t=>({...t,title:title.trim().slice(0,200)}));return}
+ if(action==='remove'){if(confirm(localize('Remove this topic and its review history?'))){save('topics',topics().filter(t=>t.id!==id));draw()}return}
+ if(action==='rename'){const topic=topics().find(t=>t.id===id);const title=prompt(localize('Topic title'),topic.title);if(title?.trim())update(id,t=>({...t,title:title.trim().slice(0,200)}));return}
  if(action==='study')update(id,t=>({...t,status:t.status==='Not Started'?'In Progress':t.status,last:date(),reviews:[],due:addDays(date(),1)}));
  if(action==='review')update(id,t=>{const reviews=[...(t.reviews??[]),date()];return {...t,last:date(),reviews,status:['Not Started','In Progress'].includes(t.status)?'Revised':t.status,due:addDays(date(),[3,7,14][Math.min(reviews.length-1,2)])}})};
  $('#topic-add',root).onsubmit=e=>{e.preventDefault();const v=formData(e.target);if(!v.title.trim())return;if(save('topics',[...topics(),{...v,title:v.title.trim(),id:uid(),status:'Not Started',last:'',due:'',reviews:[]}])){e.target.reset();$('#sub-filter',root).value=v.subject;$('#review-filter',root).value='';draw()}};
