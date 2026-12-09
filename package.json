@@ -1,0 +1,1 @@
+{"name":"oba-1bacsm1-command","private":true,"type":"module","scripts":{"test":"node --test checks/*.test.js"}}
