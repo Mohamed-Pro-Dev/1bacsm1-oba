@@ -104,3 +104,23 @@ Timetable, vacation list, and coefficient data: user-provided 1BACSM1 2026–202
 ### Checks performed during creation
 
 Core logic assertions passed for 25 sessions / 32 hours, 15 inclusive holidays, school-vs-Sunday behavior, overlapping holidays, revision stages, and weighted moyenne. All seven HTML files were checked for local asset paths and unique IDs. All application modules except the DOM bootstrap were imported successfully in a JavaScript runtime. A local browser-server test could not run because the creation environment disallowed opening a local socket. Live Firestore access, auth, and browser notification permission require your own project and browser; perform the launch checklist above.
+
+## Mise à jour — Bibliothèque et espace enseignant
+
+1. Dans la console du projet Firebase existant, ouvrez **Firestore Database → Rules**. Comparez les règles actuelles au fichier `firestore.rules` fourni. Conservez vos éventuelles règles personnalisées et publiez les nouvelles règles. Les règles des contrôles existants sont incluses.
+2. Déposez le contenu décompressé à la racine de la branche publiée par GitHub Pages. Gardez le dossier `js` et le dossier `css`. Les données personnelles déjà enregistrées restent accessibles sur le même navigateur et à la même adresse.
+3. Pour habiliter un enseignant : demandez-lui de se connecter une première fois avec Google, vérifiez son identité auprès de l’établissement et retrouvez son UID dans **Authentication → Users**. Dans **Firestore → Data**, créez un document dans la collection `teachers`, avec cet UID comme identifiant et un champ `approved` booléen égal à `true`. Seule la console du projet peut attribuer les rôles. Supprimez le document pour retirer l’accès enseignant.
+4. Testez avec deux comptes : l’élève publie une question ou une photo, l’enseignant répond depuis **Espace enseignant**, puis l’élève retrouve la réponse dans la bibliothèque. Testez le changement Français / English et le retour à la page d’accueil.
+
+Les utilisateurs connectés avec Google peuvent consulter et publier. L’accès étudiant est ouvert à tout compte Google disposant du lien. Le rôle enseignant nécessite une habilitation individuelle. Les publications et questions sont visibles par tous les utilisateurs connectés. Chaque auteur peut retirer ses publications, et l’administrateur peut modérer tout le catalogue. Les contrôles restent accessibles publiquement.
+
+Les photos sont redimensionnées et réencodées en JPEG dans le navigateur, puis enregistrées séparément du catalogue dans Firestore. Elles sont chargées à la demande. Aucun service de stockage supplémentaire n’est requis. Les publications, les consultations et les photos consomment le quota Firestore du projet. Pour la présentation, utilisez une photo du tableau sans élèves, noms ni données personnelles.
+
+Documentation Firebase : https://firebase.google.com/docs/firestore/manage-data/transactions et https://firebase.google.com/docs/firestore/security/rules-conditions
+
+## Portail avec admissions et invitations (version actuelle)
+Cette version remplace la procédure précédente utilisant la collection teachers. Publiez les règles incluses avec le nouveau site. Les anciens contrôles et publications restent dans leurs collections. Les comptes existants créent leur profil lors du premier accès. L’appartenance à l’ancienne collection teachers ne donne aucun rôle dans le nouveau portail.
+
+L’administrateur se connecte avec son compte Firebase existant depuis Bibliothèque ou Espace enseignant. Il traite les demandes de la classe et génère une invitation individuelle à transmettre directement à chaque professeur. Chaque lien fonctionne une seule fois. L’enseignant choisit Google ou e-mail et mot de passe, renseigne son nom et sa matière, puis publie ses cours. Les numéros de liste sont visibles du seul élève concerné et de l’administration. Une demande refusée peut être réexaminée dans la file d’administration.
+
+Les PDF et les fichiers audio sont limités à 640 Ko chacun. Le micro nécessite HTTPS et une autorisation du navigateur. Le tableau des contrôles reste public. Les échanges sont affichés dans les discussions du cours.

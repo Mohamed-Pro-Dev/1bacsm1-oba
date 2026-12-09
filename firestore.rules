@@ -20,8 +20,86 @@ service cloud.firestore {
       allow create, update: if admin() && validTest();
       allow delete: if admin();
     }
-    match /{document=**} {
-      allow read, write: if false;
+    function signed() { return request.auth != null; }
+    function me() { return /databases/$(database)/documents/members/$(request.auth.uid); }
+    function active() { return admin() || (signed() && get(me()).data.state == 'approved'); }
+    function staff() { return signed() && exists(me()) && get(me()).data.role == 'teacher' && active(); }
+    function named(n) { return (admin() && n == 'Administration') || (signed() && n == get(me()).data.name); }
+    function shortText(v,n) { return v is string && v.size()>0 && v.size()<=n; }
+    function subj(v) { return v in ['math','pc','svt','fr','hg','philo','ar','islam','en']; }
+    match /members/{uid} {
+      function own() { return signed() && request.auth.uid == uid; }
+      function invited(d) {
+        let i=/databases/$(database)/documents/invites/$(d.invite);
+        return get(i).data.used == false && getAfter(i).data.uid == uid;
+      }
+      allow get: if own() || admin();
+      allow list: if admin();
+      allow create: if own() && shortText(request.resource.data.name,80) && (
+        (request.resource.data.keys().hasOnly(['role','state','number','name'])
+         && request.resource.data.role=='student' && request.resource.data.state=='pending'
+         && request.resource.data.number is int && request.resource.data.number>=1 && request.resource.data.number<=99)
+        || (request.resource.data.keys().hasOnly(['role','state','name','subject','invite'])
+         && request.resource.data.role=='teacher' && request.resource.data.state=='approved'
+         && subj(request.resource.data.subject) && invited(request.resource.data)));
+      allow update: if admin() && resource.data.role=='student'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state'])
+        && request.resource.data.state in ['approved','refused'];
+      match /votes/{qid} {
+        allow read: if own();
+        allow create: if own() && active() && request.resource.data.keys().hasOnly(['post'])
+          && getAfter(/databases/$(database)/documents/classPosts/$(request.resource.data.post)/questions/$(qid)).data.count
+          == get(/databases/$(database)/documents/classPosts/$(request.resource.data.post)/questions/$(qid)).data.count+1;
+      }
+    }
+    match /seats/{seat} { allow get,create: if admin(); }
+    match /invites/{id} {
+      allow create: if admin() && request.resource.data.keys().hasOnly(['used']) && request.resource.data.used==false;
+      allow update: if signed() && resource.data.used==false && request.resource.data.used==true
+        && request.resource.data.keys().hasOnly(['used','uid']) && request.resource.data.uid==request.auth.uid
+        && getAfter(me()).data.invite==id && !exists(me());
+    }
+    match /classPosts/{id} {
+      function parent() { return /databases/$(database)/documents/classPosts/$(id); }
+      function valid(d) {
+        return d.keys().hasOnly(['title','chapter','body','author','owner','subject','kind','created','teacher','expires','audio','pdf'])
+        && d.owner==request.auth.uid && named(d.author) && d.created==request.time && subj(d.subject)
+        && shortText(d.title,120) && shortText(d.chapter,100) && shortText(d.body,5000)
+        && d.teacher==staff() && (d.kind in ['note','photo'] || (staff() && d.subject==get(me()).data.subject && d.kind in ['announcement','lesson','poll']))
+        && (d.kind!='announcement' || d.expires.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+      }
+      allow read: if active();
+      allow create: if active() && valid(request.resource.data);
+      allow delete: if admin() || (active() && resource.data.owner==request.auth.uid);
+      match /files/{format} {
+        allow get: if active() && exists(parent());
+        allow create: if staff() && getAfter(parent()).data.owner==request.auth.uid && getAfter(parent()).data.kind=='lesson'
+          && request.resource.data.keys().hasOnly(['data']) && shortText(request.resource.data.data,860000)
+          && ((format=='pdf' && request.resource.data.data.matches('^data:application/pdf;base64,[A-Za-z0-9+/=]+$'))
+           || (format=='audio' && request.resource.data.data.matches('^data:audio/(webm|mpeg|mp4|ogg|wav);base64,[A-Za-z0-9+/=]+$')));
+      }
+      match /questions/{qid} {
+        function vote() { return /databases/$(database)/documents/members/$(request.auth.uid)/votes/$(qid); }
+        allow read: if active();
+        allow create: if active() && get(parent()).data.kind in ['lesson','announcement','poll']
+          && request.resource.data.keys().hasOnly(['author','owner','count','created','text'])
+          && request.resource.data.owner==request.auth.uid && named(request.resource.data.author)
+          && request.resource.data.count==0 && request.resource.data.created==request.time && shortText(request.resource.data.text,2000);
+        allow update: if active() && (
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
+           && request.resource.data.count==resource.data.count+1 && !exists(vote()) && getAfter(vote()).data.post==id)
+          || (staff() && get(parent()).data.owner==request.auth.uid
+           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer','respondent'])
+           && shortText(request.resource.data.answer,4000) && named(request.resource.data.respondent)));
+      }
+    }
+    match /boardImages/{id} {
+      function parent() { return /databases/$(database)/documents/classPosts/$(id); }
+      allow get: if active() && exists(parent());
+      allow create: if active() && getAfter(parent()).data.owner==request.auth.uid && getAfter(parent()).data.kind=='photo'
+        && request.resource.data.keys().hasOnly(['image']) && shortText(request.resource.data.image,800000)
+        && request.resource.data.image.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
+      allow delete: if admin() || (active() && get(parent()).data.owner==request.auth.uid);
     }
   }
 }
