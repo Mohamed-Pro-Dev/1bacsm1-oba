@@ -23,6 +23,18 @@ const view = find('#view');
 const signature = find('#signature');
 const save = find('#save-card');
 let currentImage;
+let revision = 0;
+let downloadUrl;
+function updateDownload() {
+  const version = ++revision;
+  save.removeAttribute('href');
+  canvas.toBlob(blob => {
+    if (!blob || version !== revision) return;
+    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+    downloadUrl = URL.createObjectURL(blob);
+    save.href = downloadUrl;
+  }, 'image/png');
+}
 function draw() {
   if (!currentImage) return;
   ctx.fillStyle = '#faf4e5';
@@ -39,18 +51,19 @@ function draw() {
   ctx.fillText(signature.value.trim(), 44, 724, 1100);
   ctx.font = '18px sans-serif';
   ctx.fillText('Photo © Moonik · Wikimedia Commons · CC BY-SA 3.0 · recadrage / crop', 44, 773);
+  updateDownload();
 }
 function loadView() {
   const chosen = view.value;
   const picture = new Image();
   currentImage = null;
-  save.disabled = true;
+  revision++;
+  save.removeAttribute('href');
   find('#card-status').textContent = '';
   picture.onload = () => {
     if (view.value !== chosen) return;
     currentImage = picture;
     draw();
-    save.disabled = false;
   };
   picture.onerror = () => {
     if (view.value === chosen) find('#card-status').textContent = language === 'fr' ? 'Photo indisponible. Choisissez une autre vue.' : 'Photo unavailable. Choose another view.';
@@ -60,9 +73,3 @@ function loadView() {
 find('#open-card').onclick = () => { dialog.showModal(); loadView(); };
 view.onchange = loadView;
 signature.oninput = draw;
-save.onclick = () => {
-  const link = document.createElement('a');
-  link.download = 'Carte-Oujda-1915.png';
-  link.href = canvas.toDataURL('image/png');
-  link.click();
-};
